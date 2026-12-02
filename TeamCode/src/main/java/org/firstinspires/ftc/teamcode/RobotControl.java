@@ -32,6 +32,8 @@ public class RobotControl extends OpMode{
     private static final float MIN_AUTO_LAUNCHER_SPEED = 100;
     private static final float MAX_AUTO_LAUNCHER_SPEED = 4000;
     private static final double DISTANCE_MOVE_VELOCITY = 750; // Encoder ticks per second
+    private static final boolean USEAUTOTHROAT = false;
+    private static final boolean IS_GATE_CONTINUOUS = true;
 
     private DcMotorEx FrontRightDrive;
     private DcMotorEx FrontLeftDrive;
@@ -39,7 +41,8 @@ public class RobotControl extends OpMode{
     private DcMotorEx BackRightDrive;
     private DcMotorEx BallMover;
     private DcMotorEx Intake;
-    private DcMotorEx Launcher;
+    private DcMotorEx FrontLauncher;
+    private DcMotorEx BackLauncher;
     private DcMotorEx TurretYawMotor;
     private Servo LauncherThroat;
     private Servo DozerLeftServo;
@@ -126,7 +129,8 @@ public class RobotControl extends OpMode{
         BackRightDrive = (DcMotorEx )(hardwareMap.get(DcMotor.class, "BackRightDrive"));
         //BallMover = (DcMotorEx )(hardwareMap.get(DcMotor.class, "BallMover"));
         Intake = (DcMotorEx )(hardwareMap.get(DcMotor.class, "Intake"));
-        Launcher = (DcMotorEx )(hardwareMap.get(DcMotor.class, "TurretLauncher"));
+        FrontLauncher = (DcMotorEx )(hardwareMap.get(DcMotor.class, "FrontLauncher"));
+        BackLauncher = (DcMotorEx )(hardwareMap.get(DcMotor.class, "BackLauncher"));
         LauncherThroat = hardwareMap.get(Servo.class, "LauncherThroat");
 
         DozerLeftServo = hardwareMap.get(Servo.class, "DozerLeft");
@@ -158,7 +162,8 @@ public class RobotControl extends OpMode{
         FrontRightDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         //BallMover.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         Intake.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        Launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        FrontLauncher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        BackLauncher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         TurretYawMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
         FrontRightDrive.setDirection(DcMotor.Direction.FORWARD);
@@ -167,7 +172,8 @@ public class RobotControl extends OpMode{
         BackLeftDrive.setDirection(DcMotor.Direction.REVERSE);
         //BallMover.setDirection(DcMotor.Direction.FORWARD);
         Intake.setDirection(DcMotor.Direction.FORWARD);
-        Launcher.setDirection(DcMotor.Direction.FORWARD);
+        FrontLauncher.setDirection(DcMotor.Direction.FORWARD);
+        BackLauncher.setDirection(DcMotor.Direction.REVERSE);
         TurretYawMotor.setDirection(DcMotor.Direction.FORWARD);
         // Control Parameters
         TempRange_cm = 0; // Init to zero
@@ -183,9 +189,9 @@ public class RobotControl extends OpMode{
         ForwardAggressiveness = 2500;
         StrafingAggressiveness = 2500;
         InvertControllers = false;
-        MaxLauncherSpeed = 2050;
+        MaxLauncherSpeed = 1150;
         autoLauncherSpeed = MaxLauncherSpeed;
-        MaxIntakeVelocity = 2000;
+        MaxIntakeVelocity = -2000;
         MaxBallMoverSpeed = 3000;
         MaxTurretYawSpeed = 3000;
         IsFlowerDown = false;
@@ -204,7 +210,7 @@ public class RobotControl extends OpMode{
 
         // Optional Calibration Routines
         SetThroatPositionRoutine = false;
-        SetDozerPositionRoutine = true;
+        SetDozerPositionRoutine = false;
         SetLauncherSpeedRoutine = true;
     }
     public void StopRobot()
@@ -215,7 +221,8 @@ public class RobotControl extends OpMode{
         BackRightDrive.setVelocity(0);
         //BallMover.setVelocity(0);
         SetIntakeVelocity(0);
-        Launcher.setVelocity(0);
+        FrontLauncher.setVelocity(0);
+        BackLauncher.setVelocity(0);
         TurretYawMotor.setVelocity(0);
         CloseGate();
         launchState = LaunchState.Idle;
@@ -400,12 +407,23 @@ public class RobotControl extends OpMode{
     }
     public void OpenGate()
     {
-        LaunchGate.setPosition(0.14);
+        if(IS_GATE_CONTINUOUS) {
+            LaunchGate.setPosition(0);
+        }
+        else {
+            LaunchGate.setPosition(0.14);
+        }
         gateOpen = true;
     }
     public void CloseGate()
     {
-        LaunchGate.setPosition(0.33);
+        if(IS_GATE_CONTINUOUS) {
+            LaunchGate.setPosition(0.5);
+        }
+        else
+        {
+            LaunchGate.setPosition(0.33);
+        }
         gateOpen = false;
     }
     public void SetDriveMotionCmds(float ForwardSpeed, float RightSpeed, float ClockwiseSpeed)
@@ -489,11 +507,23 @@ public class RobotControl extends OpMode{
         switch(SequenceNum) {
             case 1:
                 // Action 1
-                this.RobotMoveDistance(24, 0, 0, 5);
+                //this.RobotMoveDistance(0, 0, 90, 5);
+                //action 2
+                this.RobotMoveDistance(0, 0, 52, 5);
+                // Action 3
+                this.RobotMoveDistance(36, 0,0, 5);
+                // Action 4
+                this.RobotMoveDistance(-12, 0, 0, 5);
+                // Action 5
+                this.RobotMoveDistance(0, 0, -12, 5);
+                // Action 6
+                this.RobotMoveDistance(12, 0, 0, 5);
                 break;
             case 2:
                 // Action 1
-                this.RobotMoveDistance(24, 0, 0, 5);
+                //this.RobotMoveDistance(-36, 0, 0, 5);
+                // Action 2
+                //this.RobotMoveDistance(0, 0, -48, 5);
                 break;
             case 3:
                 // Action 1
@@ -506,7 +536,9 @@ public class RobotControl extends OpMode{
         switch(SequenceNum) {
             case 1:
                 // Action 1
-                this.RobotMoveDistance(24, 0, 0, 5);
+                this.RobotMoveDistance(-36, 0, 0, 5);
+                // Action 2
+                this.RobotMoveDistance(0, 0, -48, 5);
                 break;
             case 2:
                 // Action 1
@@ -526,45 +558,43 @@ public class RobotControl extends OpMode{
                 // Action 1
                 this.RobotMoveDistance(24,0,0,5);
                 // Action 2
-                this.RobotMoveDistance(0, 45, 0, 5);
+                this.RobotMoveDistance(0, 0, 24, 5);
                 //Action 3
-                this.RobotMoveDistance(24, 0, 0, 5);
+                this.RobotMoveDistance(96, 0, 0, 5);
                 //Action 4
-                this.RobotMoveDistance(0, 90, 0, 5);
+                this.RobotMoveDistance(0, 0, -24, 5);
                 //Action 5
-                this.RobotMoveDistance(0, 0, 80, 5);
-                //Action 6
-                this.RobotMoveDistance(36, 0, 0, 5);
+                this.RobotMoveDistance(-12, 0, 0, 5);
                 break;
             case 2:
                 // Action 1
                 this.RobotMoveDistance(24,0,0,5);
                 // Action 2
-                this.RobotMoveDistance(0, 45, 0, 5);
+                this.RobotMoveDistance(0, 0, 36, 5);
                 //Action 3
                 this.RobotMoveDistance(24, 0, 0, 5);
                 //Action 4
                 this.RobotMoveDistance(0, 90, 0, 5);
                 //Action 5
-                this.RobotMoveDistance(0, 0, 80, 5);
+               // this.RobotMoveDistance(0, 0, 80, 5);
                 //Action 6
-                this.RobotMoveDistance(36, 0, 0, 5);
+                //this.RobotMoveDistance(36, 0, 0, 5);
                 this.LaunchAutoBalls(10);
                 break;
             case 3:
                 // Action 1
-                this.RobotMoveDistance(24,0,0,5);
+                this.RobotMoveDistance(18,0,0,5);
                 // Action 2
-                this.RobotMoveDistance(0, 45, 0, 5);
+                this.RobotMoveDistance(0, -45, 0, 5);
                 //Action 3
-                this.RobotMoveDistance(24, 0, 0, 5);
+                this.RobotMoveDistance(0, 0, 24, 5);
                 //Action 4
-                this.RobotMoveDistance(0, 90, 0, 5);
+                //this.RobotMoveDistance(0, 90, 0, 5);
                 //Action 5
-                this.RobotMoveDistance(0, 0, 80, 5);
+                //this.RobotMoveDistance(0, 0, 80, 5);
                 //Action 6
-                this.RobotMoveDistance(36, 0, 0, 5);
-                this.LaunchAutoBalls(10);
+                //this.RobotMoveDistance(36, 0, 0, 5);
+                //this.LaunchAutoBalls(10);
                 break;
             case 4:
                 // Action 1
@@ -577,9 +607,9 @@ public class RobotControl extends OpMode{
                 // Action 1
                 this.RobotMoveDistance(24,0,0,5);
                 //Action 2
-                this.RobotMoveDistance(0, 0, 80, 5);
+             //   this.RobotMoveDistance(0, 0, 80, 5);
                 //Action 3
-                this.RobotMoveDistance(36, 0, 0, 5);
+                //this.RobotMoveDistance(36, 0, 0, 5);
                 this.LaunchAutoBalls(10);
                 break;
         }
@@ -715,12 +745,8 @@ public class RobotControl extends OpMode{
     {
         // Launcher
         float LauncherSpeedCmd = 0;
-        if (gamepad2.left_bumper)
-        {
-            LauncherSpeedCmd = -800; //MaxLauncherSpeed
-        }
-
-        Launcher.setVelocity(LauncherSpeedCmd);
+        FrontLauncher.setVelocity(LauncherSpeedCmd);
+        BackLauncher.setVelocity(LauncherSpeedCmd);
         telemetry.addData("Manual Launcher Velocity: (%.2f)",LauncherSpeedCmd);
     }
     public void SetRCIntakeCommand()
@@ -728,9 +754,9 @@ public class RobotControl extends OpMode{
         // Intake Logic -----------------------------------------------------------------------
         float IntakeVelocityCmd;
         if (gamepad2.dpad_down) {
-            IntakeVelocityCmd = -MaxIntakeVelocity;
-        } else if (gamepad2.dpad_up) {
             IntakeVelocityCmd = MaxIntakeVelocity;
+        } else if (gamepad2.dpad_up) {
+            IntakeVelocityCmd = -MaxIntakeVelocity;
         } else {
             IntakeVelocityCmd = 0;
         }
@@ -745,8 +771,17 @@ public class RobotControl extends OpMode{
         // Detect April Tags
         GoalLocation = this.UpdateGoalLocation(ActiveAlliance);
         // Keep the ball Queue Up to date
-        this.UpdateBallQueue(true);
-
+        if (USEAUTOTHROAT) {
+            this.UpdateBallQueue(true);
+        }
+        else
+        {
+             if (gamepad2.left_bumper) {
+                SetThroatToNectarPosition();
+            } else {
+                SetThroatToPollenPosition();
+            }
+        }
         if(SetLauncherSpeedRoutine) {
             if (gamepad2.xWasPressed()) {
                 autoLauncherSpeed = Math.min(MAX_AUTO_LAUNCHER_SPEED, autoLauncherSpeed + LAUNCHER_SPEED_STEP);
@@ -771,7 +806,8 @@ public class RobotControl extends OpMode{
             launchGateOpen = false;
             if (launchState != LaunchState.Idle) {
                 launchState = LaunchState.Idle;
-                Launcher.setVelocity(0);
+                BackLauncher.setVelocity(0);
+                FrontLauncher.setVelocity(0);
                 SetIntakeVelocity(0);
             } else {
                 SetRCLaunchCommand();
@@ -795,7 +831,7 @@ public class RobotControl extends OpMode{
             }
 
             if (launchState == LaunchState.LauncherSpinup) {
-                double launcherVelocity = Launcher.getVelocity();
+                double launcherVelocity = FrontLauncher.getVelocity();
                 double launcherSpeedThreshold = launcherSpeedCommand * launcherSetpointFraction;
                 boolean atSetpoint = launcherSpeedCommand < 0
                         ? launcherVelocity <= launcherSpeedThreshold
@@ -817,8 +853,9 @@ public class RobotControl extends OpMode{
                 }
             }
 
-            Launcher.setVelocity(launcherSpeedCommand);
-            telemetry.addData("Auto Launcher Velocity (ticks/sec)", Launcher.getVelocity());
+            FrontLauncher.setVelocity(launcherSpeedCommand);
+            BackLauncher.setVelocity(launcherSpeedCommand);
+            telemetry.addData("Auto Launcher Velocity (ticks/sec)", FrontLauncher.getVelocity());
             if (!launchGateOpen) {
                 CloseGate();
             } else {
@@ -837,7 +874,7 @@ public class RobotControl extends OpMode{
     }
     public void SetAutoTurretYawCommand()
     {
-        float Kp = 250f;
+        float Kp = 180f;
         float TurretYawVelocity  =- (float)(GoalLocation.ftcPose.bearing) * Kp;
         this.SetTurretYawCommand(TurretYawVelocity);
     }

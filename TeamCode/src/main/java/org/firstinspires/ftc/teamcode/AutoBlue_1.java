@@ -21,7 +21,6 @@ public class AutoBlue_1 extends OpMode {
      * Code to run ONCE when the driver hits INIT
      */
     public void init() {
-        Robo.InitRobot(hardwareMap,telemetry, RobotControl.AllianceColor.BLUE, gamepad1, gamepad2);
 
     }
     /*
