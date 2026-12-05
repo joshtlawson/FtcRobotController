@@ -57,16 +57,15 @@ public class AprilTagWebcam {
     public void displayDetectionTelemetry(AprilTagClusterDetection detection){
 
                 if (detection != null) {
-                    telemetry.addLine(String.format("\n==== Tag Cluster (%s)", detection.metadata.name));
-                    telemetry.addLine(String.format("Percent tags found: %d", detection.percentClusterFound));
-                    telemetry.addLine(String.format("RBE %6.1f %6.1f %6.1f  (inch, deg, deg)", detection.ftcPose.range, detection.ftcPose.bearing, detection.ftcPose.elevation));
-                    telemetry.addLine(String.format("PRY %6.1f %6.1f %6.1f  (deg)", detection.ftcPose.pitch, detection.ftcPose.roll, detection.ftcPose.yaw));
+                    telemetry.addLine(String.format("\n==== Tag Cluster (%s) | %d %", detection.metadata.name, detection.percentClusterFound));
+                    //telemetry.addLine(String.format("RBE %6.1f %6.1f %6.1f  (inch, deg, deg)", detection.ftcPose.range, detection.ftcPose.bearing, detection.ftcPose.elevation));
+                   //telemetry.addLine(String.format("PRY %6.1f %6.1f %6.1f  (deg)", detection.ftcPose.pitch, detection.ftcPose.roll, detection.ftcPose.yaw));
                 }
                 else {
                     telemetry.addLine("\n NO TAG DETECTED");
-                    telemetry.addLine("Percent tags found: 0%");
-                    telemetry.addLine("RBE - - -   (inch, deg, deg)");
-                    telemetry.addLine("PRY - - -  (deg)");
+                    //telemetry.addLine("Percent tags found: 0%");
+                    //telemetry.addLine("RBE - - -   (inch, deg, deg)");
+                    //telemetry.addLine("PRY - - -  (deg)");
                 }
     }
     public AprilTagDetection getTagBySpecified(int id) {

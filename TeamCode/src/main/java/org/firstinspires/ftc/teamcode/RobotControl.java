@@ -34,6 +34,8 @@ public class RobotControl extends OpMode{
     private static final double DISTANCE_MOVE_VELOCITY = 750; // Encoder ticks per second
     private static final boolean USEAUTOTHROAT = false;
     private static final boolean IS_GATE_CONTINUOUS = true;
+    private static final double LAUNCHERFORWARD_SPIN_PERCENT = 0.1; // % increase in the rear launcher over the front
+    private static final boolean IS_DRIVE_COMBINED_JOYSTICK = false; // Steering and speed on the same left joystick
 
     private DcMotorEx FrontRightDrive;
     private DcMotorEx FrontLeftDrive;
@@ -155,6 +157,8 @@ public class RobotControl extends OpMode{
         ((DcMotorEx) BackLeftDrive).setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(15, 5, 0, 7, MotorControlAlgorithm.PIDF));
         ((DcMotorEx) BackRightDrive).setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(15, 5, 0, 7, MotorControlAlgorithm.PIDF));
 
+        ((DcMotorEx) TurretYawMotor).setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(15, 2, 0, 1, MotorControlAlgorithm.PIDF));
+
         // Configure Movement Types
         BackRightDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         BackLeftDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
@@ -210,8 +214,8 @@ public class RobotControl extends OpMode{
 
         // Optional Calibration Routines
         SetThroatPositionRoutine = false;
-        SetDozerPositionRoutine = false;
-        SetLauncherSpeedRoutine = true;
+        SetDozerPositionRoutine = true;
+        SetLauncherSpeedRoutine = false;
     }
     public void StopRobot()
     {
@@ -377,7 +381,7 @@ public class RobotControl extends OpMode{
             LauncherThroat.setPosition(ThroatPosition);
         }
         else {
-            LauncherThroat.setPosition(0.04);
+            LauncherThroat.setPosition(0.00);
         }
     }
 
@@ -720,7 +724,13 @@ public class RobotControl extends OpMode{
         }
         float ClockwiseVelocityCmd = 0;
         // Remote Control Turning Cmds
-        ClockwiseVelocityCmd = gamepad1.right_stick_x*SteeringAggressiveness;
+        if(IS_DRIVE_COMBINED_JOYSTICK)
+        {
+            ClockwiseVelocityCmd = gamepad1.left_stick_x*SteeringAggressiveness;
+        }
+        else {
+            ClockwiseVelocityCmd = gamepad1.right_stick_x*SteeringAggressiveness;
+        }
 
         this.SetDriveMotionCmds(ForwardSpeedCmd, RightSpeedCmd, ClockwiseVelocityCmd);
         telemetry.addData("Velocity Cmds", "Forward (%.2f), Rightward (%.2f), ClockWise (%.2f)",
@@ -746,17 +756,17 @@ public class RobotControl extends OpMode{
         // Launcher
         float LauncherSpeedCmd = 0;
         FrontLauncher.setVelocity(LauncherSpeedCmd);
-        BackLauncher.setVelocity(LauncherSpeedCmd);
-        telemetry.addData("Manual Launcher Velocity: (%.2f)",LauncherSpeedCmd);
+        BackLauncher.setVelocity(LauncherSpeedCmd * (1 + LAUNCHERFORWARD_SPIN_PERCENT));
+        telemetry.addData("Manual Launcher Velocity:",LauncherSpeedCmd);
     }
     public void SetRCIntakeCommand()
     {
         // Intake Logic -----------------------------------------------------------------------
         float IntakeVelocityCmd;
         if (gamepad2.dpad_down) {
-            IntakeVelocityCmd = MaxIntakeVelocity;
-        } else if (gamepad2.dpad_up) {
             IntakeVelocityCmd = -MaxIntakeVelocity;
+        } else if (gamepad2.dpad_up) {
+            IntakeVelocityCmd = MaxIntakeVelocity;
         } else {
             IntakeVelocityCmd = 0;
         }
@@ -854,7 +864,7 @@ public class RobotControl extends OpMode{
             }
 
             FrontLauncher.setVelocity(launcherSpeedCommand);
-            BackLauncher.setVelocity(launcherSpeedCommand);
+            BackLauncher.setVelocity(launcherSpeedCommand * (1 + LAUNCHERFORWARD_SPIN_PERCENT));
             telemetry.addData("Auto Launcher Velocity (ticks/sec)", FrontLauncher.getVelocity());
             if (!launchGateOpen) {
                 CloseGate();
@@ -896,7 +906,6 @@ public class RobotControl extends OpMode{
           }
         }
         telemetry.addData("Yaw Position = ",TurretYawMotor.getCurrentPosition());
-        telemetry.addData(" | Yaw Cmd = ",YawCmd);
 
         TurretYawMotor.setVelocity((YawCmd));
     }
