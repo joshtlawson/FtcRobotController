@@ -24,7 +24,7 @@ import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagMetadata;
 
-public class RobotControl extends OpMode{
+public class RobotControl extends OpMode {
     private static final double BALL_QUEUE_ADVANCE_SECONDS = 1.0;
 
     private boolean SetLauncherSpeedRoutine;
@@ -32,9 +32,11 @@ public class RobotControl extends OpMode{
     private static final float MIN_AUTO_LAUNCHER_SPEED = 100;
     private static final float MAX_AUTO_LAUNCHER_SPEED = 4000;
     private static final double DISTANCE_MOVE_VELOCITY = 750; // Encoder ticks per second
+    private static final double FAST_DISTANCE_MOVE_VELOCITY = 1500; // Encoder ticks per second
     private static final boolean USEAUTOTHROAT = false;
     private static final boolean IS_GATE_CONTINUOUS = true;
-    private static final double LAUNCHERFORWARD_SPIN_PERCENT = 0.1; // % increase in the rear launcher over the front
+    private static final double GATE_SPEED = 0.2;
+    private static final double LAUNCHERFORWARD_SPIN_PERCENT = 0.05; // % increase in the rear launcher over the front
     private static final boolean IS_DRIVE_COMBINED_JOYSTICK = false; // Steering and speed on the same left joystick
 
     private DcMotorEx FrontRightDrive;
@@ -107,45 +109,51 @@ public class RobotControl extends OpMode{
 
     private AprilTagWebcam aprilTagWebcam = new AprilTagWebcam();
     private Telemetry telemetry;
-    public enum AllianceColor{
+
+    public enum AllianceColor {
         RED,
         BLUE
-    };
-    public enum BallType{
+    }
+
+    ;
+
+    public enum BallType {
         UNKNOWN,
         NECTAR,
         POLLEN
-    };
+    }
+
+    ;
 
     private int goalTagID;
-    public void InitRobot(HardwareMap hardwareMap, Telemetry telemetry, AllianceColor alliance,Gamepad gamepad1,Gamepad gamepad2)
-    {
+
+    public void InitRobot(HardwareMap hardwareMap, Telemetry telemetry, AllianceColor alliance, Gamepad gamepad1, Gamepad gamepad2) {
         ActiveAlliance = alliance;
         this.telemetry = telemetry;
         this.gamepad1 = gamepad1;
         this.gamepad2 = gamepad2;
         // Setup Hardware
-        FrontRightDrive = (DcMotorEx)(hardwareMap.get(DcMotor.class, "FrontRightDrive"));
-        FrontLeftDrive = (DcMotorEx)(hardwareMap.get(DcMotor.class, "FrontLeftDrive"));
-        BackLeftDrive = (DcMotorEx )(hardwareMap.get(DcMotor.class, "BackLeftDrive"));
-        BackRightDrive = (DcMotorEx )(hardwareMap.get(DcMotor.class, "BackRightDrive"));
+        FrontRightDrive = (DcMotorEx) (hardwareMap.get(DcMotor.class, "FrontRightDrive"));
+        FrontLeftDrive = (DcMotorEx) (hardwareMap.get(DcMotor.class, "FrontLeftDrive"));
+        BackLeftDrive = (DcMotorEx) (hardwareMap.get(DcMotor.class, "BackLeftDrive"));
+        BackRightDrive = (DcMotorEx) (hardwareMap.get(DcMotor.class, "BackRightDrive"));
         //BallMover = (DcMotorEx )(hardwareMap.get(DcMotor.class, "BallMover"));
-        Intake = (DcMotorEx )(hardwareMap.get(DcMotor.class, "Intake"));
-        FrontLauncher = (DcMotorEx )(hardwareMap.get(DcMotor.class, "FrontLauncher"));
-        BackLauncher = (DcMotorEx )(hardwareMap.get(DcMotor.class, "BackLauncher"));
+        Intake = (DcMotorEx) (hardwareMap.get(DcMotor.class, "Intake"));
+        FrontLauncher = (DcMotorEx) (hardwareMap.get(DcMotor.class, "FrontLauncher"));
+        BackLauncher = (DcMotorEx) (hardwareMap.get(DcMotor.class, "BackLauncher"));
         LauncherThroat = hardwareMap.get(Servo.class, "LauncherThroat");
 
         DozerLeftServo = hardwareMap.get(Servo.class, "DozerLeft");
         DozerRightServo = hardwareMap.get(Servo.class, "DozerRight");
         LaunchGate = hardwareMap.get(Servo.class, "LaunchGate");
 
-        TurretYawMotor = (DcMotorEx) (hardwareMap.get(DcMotor.class,"TurretYaw"));
+        TurretYawMotor = (DcMotorEx) (hardwareMap.get(DcMotor.class, "TurretYaw"));
 
         // Initialize the Vision System
-        aprilTagWebcam.init(hardwareMap,telemetry);
+        aprilTagWebcam.init(hardwareMap, telemetry);
         // Initialize Sensors
-        BallColor = (ColorSensor)(hardwareMap.get(ColorSensor.class,"ColorSensor"));
-        YawLimitSensor = (TouchSensor)(hardwareMap.get(TouchSensor.class,"YawLimitSW"));
+        BallColor = (ColorSensor) (hardwareMap.get(ColorSensor.class, "ColorSensor"));
+        YawLimitSensor = (TouchSensor) (hardwareMap.get(TouchSensor.class, "YawLimitSW"));
         LED1 = hardwareMap.get(DigitalChannel.class, "LED1");
         LED2 = hardwareMap.get(DigitalChannel.class, "LED2");
         LED1.setMode(DigitalChannel.Mode.OUTPUT);
@@ -158,6 +166,8 @@ public class RobotControl extends OpMode{
         ((DcMotorEx) BackRightDrive).setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(15, 5, 0, 7, MotorControlAlgorithm.PIDF));
 
         ((DcMotorEx) TurretYawMotor).setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(15, 2, 0, 1, MotorControlAlgorithm.PIDF));
+        ((DcMotorEx) FrontLauncher).setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(15, 5, 0, 3, MotorControlAlgorithm.PIDF));
+        ((DcMotorEx) BackLauncher).setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(15, 5, 0, 3, MotorControlAlgorithm.PIDF));
 
         // Configure Movement Types
         BackRightDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
@@ -193,7 +203,7 @@ public class RobotControl extends OpMode{
         ForwardAggressiveness = 2500;
         StrafingAggressiveness = 2500;
         InvertControllers = false;
-        MaxLauncherSpeed = 1150;
+        MaxLauncherSpeed = 1050;
         autoLauncherSpeed = MaxLauncherSpeed;
         MaxIntakeVelocity = -2000;
         MaxBallMoverSpeed = 3000;
@@ -214,11 +224,12 @@ public class RobotControl extends OpMode{
 
         // Optional Calibration Routines
         SetThroatPositionRoutine = false;
-        SetDozerPositionRoutine = true;
-        SetLauncherSpeedRoutine = false;
+        SetDozerPositionRoutine = false;
+        SetLauncherSpeedRoutine = true;
+
     }
-    public void StopRobot()
-    {
+
+    public void StopRobot() {
         FrontLeftDrive.setVelocity(0);
         FrontRightDrive.setVelocity(0);
         BackLeftDrive.setVelocity(0);
@@ -233,8 +244,26 @@ public class RobotControl extends OpMode{
         launchGateOpen = false;
         StopIndicators();
     }
-    public void StopIndicators()
-    {
+
+    public void InitializeYawTurret() {
+        // Rotate Yaw 90 Deg Right
+        TurretYawMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        TurretYawMotor.setTargetPosition(2250);
+        TurretYawMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+        ElapsedTime moveTimer = new ElapsedTime();
+        moveTimer.reset();
+        TurretYawMotor.setVelocity(3000);
+        while (moveTimer.seconds() < 2) {
+            telemetry.addData("Yaw Position = ", TurretYawMotor.getCurrentPosition());
+            telemetry.update();
+            if (!TurretYawMotor.isBusy()) {
+                break;
+            }
+        }
+        TurretYawMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+    }
+
+    public void StopIndicators() {
         if (LED1 != null) {
             LED1.setState(true);
         }
@@ -243,8 +272,7 @@ public class RobotControl extends OpMode{
         }
     }
 
-    private void UpdateGoalIndicator(boolean detected)
-    {
+    private void UpdateGoalIndicator(boolean detected) {
         if (detected && !goalDetected) {
             goalLedTimer.reset();
         }
@@ -253,12 +281,14 @@ public class RobotControl extends OpMode{
                 || (goalDetected && goalLedTimer.seconds() % (1.0 / 3.0) < (1.0 / 6.0));
         LED2.setState(!on);
     }
+
     public void RobotMoveAtSpeed(float ForwardVelocity, float CWRotationalVelocity, float RightVelocity, float MoveTime_sec) {
         telemetry.addLine("calledFunction");
         ((DcMotorEx) FrontLeftDrive).setVelocity((GearRatio * ForwardVelocity - GearRatio * RightVelocity) - RotationRatio * CWRotationalVelocity);
         ((DcMotorEx) BackLeftDrive).setVelocity((GearRatio * ForwardVelocity + GearRatio * RightVelocity) - RotationRatio * CWRotationalVelocity);
-        ((DcMotorEx) FrontRightDrive).setVelocity(GearRatio * ForwardVelocity + GearRatio * RightVelocity + RotationRatio * CWRotationalVelocity);
+        ((DcMotorEx) FrontRightDrive).setVelocity(-GearRatio * ForwardVelocity + GearRatio * RightVelocity + RotationRatio * CWRotationalVelocity);
         ((DcMotorEx) BackRightDrive).setVelocity((GearRatio * ForwardVelocity - GearRatio * RightVelocity) + RotationRatio * CWRotationalVelocity);
+
         RunTimer_sec = new ElapsedTime();
         RunTimer_sec.reset();
         telemetry.addLine("waiting");
@@ -267,20 +297,21 @@ public class RobotControl extends OpMode{
         }
         telemetry.addLine("done");
     }
-    public AprilTagClusterDetection UpdateGoalLocation(RobotControl.AllianceColor Alliance)
-    {
+
+    public AprilTagClusterDetection UpdateGoalLocation(RobotControl.AllianceColor Alliance) {
         aprilTagWebcam.update();
         AprilTagClusterDetection GoalID = aprilTagWebcam.getClusterDetection(Alliance);
         aprilTagWebcam.displayDetectionTelemetry(GoalID);
         UpdateGoalIndicator(GoalID != null);
         return GoalID;
     }
-    public boolean IsHiveTipped()
-    {
+
+    public boolean IsHiveTipped() {
         aprilTagWebcam.update();
         return aprilTagWebcam.IsHiveTipped(ActiveAlliance);
     }
-    public void RobotMoveDistance(float Forward_in, int Rotate_cw_degrees, float Lateral_right_in, int waitTime_sec) {
+
+    public void RobotMoveDistance(float Forward_in, int Rotate_cw_degrees, float Lateral_right_in, int waitTime_sec, double TargetSpeed) {
         if (waitTime_sec <= 0) {
             throw new IllegalArgumentException("Distance move timeout must be positive");
         }
@@ -300,10 +331,10 @@ public class RobotControl extends OpMode{
         FrontRightDrive.setMode(DcMotor.RunMode.RUN_TO_POSITION);
         ElapsedTime moveTimer = new ElapsedTime();
         try {
-            FrontLeftDrive.setVelocity(DISTANCE_MOVE_VELOCITY);
-            FrontRightDrive.setVelocity(DISTANCE_MOVE_VELOCITY);
-            BackLeftDrive.setVelocity(DISTANCE_MOVE_VELOCITY);
-            BackRightDrive.setVelocity(DISTANCE_MOVE_VELOCITY);
+            FrontLeftDrive.setVelocity(TargetSpeed);
+            FrontRightDrive.setVelocity(TargetSpeed);
+            BackLeftDrive.setVelocity(TargetSpeed);
+            BackRightDrive.setVelocity(TargetSpeed);
             telemetry.addLine("waiting for move");
             ElapsedTime debugTimer = new ElapsedTime();
             while (FrontLeftDrive.isBusy() || FrontRightDrive.isBusy() || BackLeftDrive.isBusy() || BackRightDrive.isBusy()) {
@@ -336,8 +367,7 @@ public class RobotControl extends OpMode{
         }
     }
 
-    private void ReportDistanceMoveDebug(double elapsedSeconds)
-    {
+    private void ReportDistanceMoveDebug(double elapsedSeconds) {
         telemetry.addData("Move elapsed (sec)", "%.1f", elapsedSeconds);
         ReportDriveMotorDebug("Front right", FrontRightDrive);
         ReportDriveMotorDebug("Front left", FrontLeftDrive);
@@ -345,162 +375,200 @@ public class RobotControl extends OpMode{
         ReportDriveMotorDebug("Back left", BackLeftDrive);
     }
 
-    private void ReportDriveMotorDebug(String name, DcMotorEx motor)
-    {
+    private void ReportDriveMotorDebug(String name, DcMotorEx motor) {
         telemetry.addData(name, "target: %d | position: %d | busy: %s",
                 motor.getTargetPosition(), motor.getCurrentPosition(), motor.isBusy());
     }
 
-    private void SetIntakeState(float  SpeedCmd_rpm)
-    {
-        float RPM2DPS = 360f/60f;
+    private void SetIntakeState(float SpeedCmd_rpm) {
+        float RPM2DPS = 360f / 60f;
         Intake.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        Intake.setVelocity(SpeedCmd_rpm*RPM2DPS, AngleUnit.DEGREES);
+        Intake.setVelocity(SpeedCmd_rpm * RPM2DPS, AngleUnit.DEGREES);
         intakeRunning = SpeedCmd_rpm != 0;
     }
-    private void SetIntakeVelocity(double velocity)
-    {
+
+    private void SetIntakeVelocity(double velocity) {
         Intake.setVelocity(velocity);
         intakeRunning = velocity != 0;
     }
+
     /**
      * Describe this function...
      */
-    public void SetThroatToNectarPosition()
-    {
-        if(SetThroatPositionRoutine) {
+    public void SetThroatToNectarPosition() {
+        if (SetThroatPositionRoutine) {
             LauncherThroat.setPosition(ThroatPosition);
-        }
-        else {
+        } else {
             LauncherThroat.setPosition(0.3);
         }
     }
-    public void SetThroatToPollenPosition()
-    {
-        if(SetThroatPositionRoutine) {
+
+    public void SetThroatToPollenPosition() {
+        if (SetThroatPositionRoutine) {
             LauncherThroat.setPosition(ThroatPosition);
-        }
-        else {
+        } else {
             LauncherThroat.setPosition(0.00);
         }
     }
 
-    public void RaiseDozerRamp()
-    {
+    public void RaiseDozerRamp() {
         float DownPosition = 0.71f;
-        if(SetDozerPositionRoutine) {
-            DozerLeftServo.setPosition(1-DozerPosition);
+        if (SetDozerPositionRoutine) {
+            DozerLeftServo.setPosition(1 - DozerPosition);
             DozerRightServo.setPosition((DozerPosition));
-        }
-        else {
-            DozerLeftServo.setPosition(1-DownPosition);
+        } else {
+            DozerLeftServo.setPosition(1 - DownPosition);
             DozerRightServo.setPosition((DownPosition));
         }
     }
-    public void LowerDozerRamp()
-    {
+
+    public void LowerDozerRamp() {
         float UpPosition = 0.24f;
-        if(SetDozerPositionRoutine) {
-            DozerLeftServo.setPosition(1-DozerPosition);
+        if (SetDozerPositionRoutine) {
+            DozerLeftServo.setPosition(1 - DozerPosition);
             DozerRightServo.setPosition((DozerPosition));
-        }
-        else {
+        } else {
             DozerLeftServo.setPosition(1 - UpPosition);
             DozerRightServo.setPosition((UpPosition));
         }
     }
-    public void OpenGate()
-    {
-        if(IS_GATE_CONTINUOUS) {
-            LaunchGate.setPosition(0);
-        }
-        else {
+
+    public void OpenGate() {
+        if (IS_GATE_CONTINUOUS) {
+            LaunchGate.setPosition(GATE_SPEED);
+        } else {
             LaunchGate.setPosition(0.14);
         }
         gateOpen = true;
     }
-    public void CloseGate()
-    {
-        if(IS_GATE_CONTINUOUS) {
+
+    public void CloseGate() {
+        if (IS_GATE_CONTINUOUS) {
             LaunchGate.setPosition(0.5);
-        }
-        else
-        {
+        } else {
             LaunchGate.setPosition(0.33);
         }
         gateOpen = false;
     }
-    public void SetDriveMotionCmds(float ForwardSpeed, float RightSpeed, float ClockwiseSpeed)
-    {
-        FrontLeftDrive.setVelocity(ForwardSpeed  + RightSpeed + ClockwiseSpeed);
+
+    public void SetDriveMotionCmds(float ForwardSpeed, float RightSpeed, float ClockwiseSpeed) {
+        FrontLeftDrive.setVelocity(ForwardSpeed + RightSpeed + ClockwiseSpeed);
         BackLeftDrive.setVelocity(ForwardSpeed - RightSpeed + ClockwiseSpeed);
         FrontRightDrive.setVelocity(-ForwardSpeed + RightSpeed + ClockwiseSpeed);
         BackRightDrive.setVelocity(ForwardSpeed + RightSpeed - ClockwiseSpeed);
     }
+
+    public void RunAutoWaitAndShoot()
+    {
+        double MaxWaitingTime_S = 25;
+
+        telemetry.addLine("Waiting...");
+        telemetry.update();
+
+        ElapsedTime WaitTimer = new ElapsedTime();
+        WaitTimer.reset();
+
+        while (WaitTimer.seconds() < MaxWaitingTime_S && !Thread.currentThread().isInterrupted()) {
+            // Detect April Tags
+            GoalLocation = this.UpdateGoalLocation(ActiveAlliance);
+            if(GoalLocation != null)
+            {
+                this.LaunchAutoBalls(6);
+                break;
+            }
+        }
+        // Go To Parking
+        this.RobotMoveDistance(-12, 0, 0, 3,FAST_DISTANCE_MOVE_VELOCITY);
+        this.RobotMoveDistance(0, 0, -60, 5,FAST_DISTANCE_MOVE_VELOCITY);
+        this.RobotMoveDistance(0, 0, 2, 5,FAST_DISTANCE_MOVE_VELOCITY);
+    }
     public void RunAutonomousSequence(int AutoSeqNumber)
     {
-        int CurrCollectionIdx = 1;
-        int MaxCollections = 3;
         boolean IsHiveTipped = false;
         boolean AreBallsLoaded = true;
+
+
+        this.InitializeYawTurret();
+
+        telemetry.addLine("Move to Starting Sequence...");
+        telemetry.update();
         this.MoveToStartingSequence(AutoSeqNumber);
         // TBD - Launch Balls
-        this.LaunchAutoBalls(10);
+        telemetry.addLine("Launch Balls...");
+        telemetry.update();
+        this.LaunchAutoBalls(6);
         AreBallsLoaded = false;
         // Check for Hive Tipped
         IsHiveTipped = this.IsHiveTipped();
-        while (CurrCollectionIdx < MaxCollections && !IsHiveTipped) {
-            // TBD - Move to Garden
-            this.MoveToAutoPollenStorage(CurrCollectionIdx);
-            // TBD - Pickup New Balls
-            this.IntakeNewBalls();
-            AreBallsLoaded = true;
-            // TBD - Return to Launch Position
-            this.ReturnFromPollenStorageToLaunchArea(CurrCollectionIdx);
-            // Check for Hive Tipped
-            IsHiveTipped = this.IsHiveTipped();
-            if(IsHiveTipped)
-            {
-                break;
-            }
-            // TBD - Launch Balls
-            this.LaunchAutoBalls(10);
-            AreBallsLoaded = false;
-            CurrCollectionIdx++;
-        }
-        if(IsHiveTipped && AreBallsLoaded) {
-            // Go to Opposite Hive Side
-        }
-        else if(IsHiveTipped)
-        // Load Balls and go to Opposite Hive Side
-        {
+       // Move to Garden
+        telemetry.addLine("Move to Pollen Storage...");
+        telemetry.update();
+        this.MoveToAutoPollenStorage(AutoSeqNumber);
+        // Pickup New Balls
+        this.IntakeNewBalls();
+        AreBallsLoaded = true;
+        // Return to Launch Position
+        telemetry.addLine("Move to Launch Area...");
+        telemetry.update();
+        this.ReturnFromPollenStorageToLaunchArea(AutoSeqNumber);
+        // Check for Hive Tipped
+//            IsHiveTipped = this.IsHiveTipped();
+//            if(IsHiveTipped)
+//            {
+//                break;
+//            }
+        // TBD - Launch Balls
+        telemetry.addLine("Launch Balls...");
+        telemetry.update();
+        this.LaunchAutoBalls(6);
+        AreBallsLoaded = false;
 
-        }
-        else // Hive is not Tipped
-        {
+        telemetry.addLine("Go to Parking...");
+        telemetry.update();
+        this.GoToParkingFromCenterofHive(AutoSeqNumber);
 
-        }
+        telemetry.addLine("Parked!");
+        telemetry.update();
+//        if(IsHiveTipped && AreBallsLoaded) {
+//            // Go to Opposite Hive Side
+//
+//            telemetry.addLine("Move to Opposite Side...");
+//            telemetry.update();
+//        }
+//        else if(IsHiveTipped)
+//        // Load Balls and go to Opposite Hive Side
+//        {
+//            telemetry.addLine("Load Balls and Move to Opposite Side...");
+//            telemetry.update();
+//
+//        }
+//        else // Hive is not Tipped
+//        {
+//
+//            telemetry.addLine("Ran out of time...");
+//            telemetry.update();
+//        }
     }
 
     public void IntakeNewBalls()
     {
         float IntakeSpeed_rpm = -900;
-        float ForwardSpeed_ips = 1;
+        float ForwardSpeed_ips = 5;
         float ShiftRight_in = 12;
-        int AttemptRepeatsCount = 1;
+        int AttemptRepeatsCount = 0;
 
         int AttemptNum = 0;
         // Start Intake
         this.SetIntakeState(IntakeSpeed_rpm);
         // Move Forward Slowly
-        this.RobotMoveAtSpeed(ForwardSpeed_ips,0,0,5);
+        this.RobotMoveAtSpeed(ForwardSpeed_ips,0,0,4);
         for (AttemptNum = 0; AttemptNum < AttemptRepeatsCount; AttemptNum++) {
             // Backup
-            this.RobotMoveDistance(12,0,0,5);
+            this.RobotMoveDistance(12,0,0,5,DISTANCE_MOVE_VELOCITY);
             // Shift Laterally
-            this.RobotMoveDistance(0,0,ShiftRight_in,5);
+            this.RobotMoveDistance(0,0,ShiftRight_in,5,DISTANCE_MOVE_VELOCITY);
             // Move Forward Slowly
-            this.RobotMoveAtSpeed(ForwardSpeed_ips,0,0,5);
+            this.RobotMoveAtSpeed(ForwardSpeed_ips,0,0,6);
         }
         // Stop Intake
         this.SetIntakeState(0);
@@ -509,48 +577,65 @@ public class RobotControl extends OpMode{
     public void MoveToAutoPollenStorage(int SequenceNum)
     {
         switch(SequenceNum) {
-            case 1:
+            case 5:
                 // Action 1
-                //this.RobotMoveDistance(0, 0, 90, 5);
+                this.RobotMoveDistance(-12, 0, 0, 5,FAST_DISTANCE_MOVE_VELOCITY);
                 //action 2
-                this.RobotMoveDistance(0, 0, 52, 5);
+                this.RobotMoveDistance(0, 0, 56, 5,FAST_DISTANCE_MOVE_VELOCITY);
                 // Action 3
-                this.RobotMoveDistance(36, 0,0, 5);
-                // Action 4
-                this.RobotMoveDistance(-12, 0, 0, 5);
-                // Action 5
-                this.RobotMoveDistance(0, 0, -12, 5);
-                // Action 6
-                this.RobotMoveDistance(12, 0, 0, 5);
+                //this.RobotMoveDistance(8, 0,0, 5,FAST_DISTANCE_MOVE_VELOCITY);
                 break;
-            case 2:
-                // Action 1
-                //this.RobotMoveDistance(-36, 0, 0, 5);
-                // Action 2
-                //this.RobotMoveDistance(0, 0, -48, 5);
+            case 4:
+                 //action 1
+                this.RobotMoveDistance(0, 0, 36, 5,FAST_DISTANCE_MOVE_VELOCITY);
                 break;
             case 3:
                 // Action 1
-                this.RobotMoveDistance(24, 0, 0, 5);
+                this.RobotMoveDistance(24, 0, 0, 5,DISTANCE_MOVE_VELOCITY);
                 break;
         }
+    }
+    public void GoToParkingFromCenterofHive(int SequenceNum)
+    {
+        switch(SequenceNum)
+        {
+            case 5:
+                // Action 1
+                this.RobotMoveDistance(0, -32, 0, 5,FAST_DISTANCE_MOVE_VELOCITY);
+
+                this.RobotMoveDistance(-96, 0, 0, 5,FAST_DISTANCE_MOVE_VELOCITY);
+                break;
+            case 4:
+                // Action 1
+                this.RobotMoveDistance(0, -18, 0, 5,FAST_DISTANCE_MOVE_VELOCITY);
+
+                this.RobotMoveDistance(-96, 0, 0, 5,FAST_DISTANCE_MOVE_VELOCITY);
+                break;
+        }
+
     }
     public void ReturnFromPollenStorageToLaunchArea(int SequenceNum)
     {
         switch(SequenceNum) {
-            case 1:
+            case 5:
                 // Action 1
-                this.RobotMoveDistance(-36, 0, 0, 5);
+                this.RobotMoveDistance(-12, 0, 0, 5,FAST_DISTANCE_MOVE_VELOCITY);
                 // Action 2
-                this.RobotMoveDistance(0, 0, -48, 5);
+                this.RobotMoveDistance(0, 0, -52, 5,FAST_DISTANCE_MOVE_VELOCITY);
+                this.RobotMoveDistance(16, 0, 0, 5,FAST_DISTANCE_MOVE_VELOCITY);
                 break;
-            case 2:
+            case 4:
                 // Action 1
-                this.RobotMoveDistance(24, 0, 0, 5);
+                this.RobotMoveDistance(-12, 0, 0, 5,FAST_DISTANCE_MOVE_VELOCITY);
+                // Action 2
+                this.RobotMoveDistance(0, 0, -34, 5,FAST_DISTANCE_MOVE_VELOCITY);
+                this.RobotMoveDistance(16, 0, 0, 5,FAST_DISTANCE_MOVE_VELOCITY);
+                this.RobotMoveDistance(-10, 0, 0, 5,FAST_DISTANCE_MOVE_VELOCITY);
+
                 break;
             case 3:
                 // Action 1
-                this.RobotMoveDistance(24, 0, 0, 5);
+                this.RobotMoveDistance(24, 0, 0, 5,DISTANCE_MOVE_VELOCITY);
                 break;
         }
     }
@@ -560,38 +645,38 @@ public class RobotControl extends OpMode{
         {
             case 1:
                 // Action 1
-                this.RobotMoveDistance(24,0,0,5);
+                this.RobotMoveDistance(24,0,0,5,DISTANCE_MOVE_VELOCITY);
                 // Action 2
-                this.RobotMoveDistance(0, 0, 24, 5);
+                this.RobotMoveDistance(0, 0, 24, 5,DISTANCE_MOVE_VELOCITY);
                 //Action 3
-                this.RobotMoveDistance(96, 0, 0, 5);
+                this.RobotMoveDistance(96, 0, 0, 5,DISTANCE_MOVE_VELOCITY);
                 //Action 4
-                this.RobotMoveDistance(0, 0, -24, 5);
+                this.RobotMoveDistance(0, 0, -24, 5,DISTANCE_MOVE_VELOCITY);
                 //Action 5
-                this.RobotMoveDistance(-12, 0, 0, 5);
+                this.RobotMoveDistance(-12, 0, 0, 5,DISTANCE_MOVE_VELOCITY);
                 break;
             case 2:
                 // Action 1
-                this.RobotMoveDistance(24,0,0,5);
+                this.RobotMoveDistance(24,0,0,5,DISTANCE_MOVE_VELOCITY);
                 // Action 2
-                this.RobotMoveDistance(0, 0, 36, 5);
+                this.RobotMoveDistance(0, 0, 36, 5,DISTANCE_MOVE_VELOCITY);
                 //Action 3
-                this.RobotMoveDistance(24, 0, 0, 5);
+                this.RobotMoveDistance(24, 0, 0, 5,DISTANCE_MOVE_VELOCITY);
                 //Action 4
-                this.RobotMoveDistance(0, 90, 0, 5);
+                this.RobotMoveDistance(0, 90, 0, 5,DISTANCE_MOVE_VELOCITY);
                 //Action 5
                // this.RobotMoveDistance(0, 0, 80, 5);
                 //Action 6
                 //this.RobotMoveDistance(36, 0, 0, 5);
-                this.LaunchAutoBalls(10);
+
                 break;
             case 3:
                 // Action 1
-                this.RobotMoveDistance(18,0,0,5);
+                this.RobotMoveDistance(18,0,0,5,DISTANCE_MOVE_VELOCITY);
                 // Action 2
-                this.RobotMoveDistance(0, -45, 0, 5);
+                this.RobotMoveDistance(0, -45, 0, 5,DISTANCE_MOVE_VELOCITY);
                 //Action 3
-                this.RobotMoveDistance(0, 0, 24, 5);
+                this.RobotMoveDistance(0, 0, 24, 5,DISTANCE_MOVE_VELOCITY);
                 //Action 4
                 //this.RobotMoveDistance(0, 90, 0, 5);
                 //Action 5
@@ -602,19 +687,19 @@ public class RobotControl extends OpMode{
                 break;
             case 4:
                 // Action 1
-                this.RobotMoveDistance(12,0,0,5);
+                this.RobotMoveDistance(-10,0,0,5,DISTANCE_MOVE_VELOCITY);
                 // Action 2
-                this.RobotMoveDistance(0, 0, 24, 5);
-                this.LaunchAutoBalls(10);
+                this.RobotMoveDistance(0, 0, 0, 5,DISTANCE_MOVE_VELOCITY);
+
                 break;
             case 5:
                 // Action 1
-                this.RobotMoveDistance(24,0,0,5);
+                //this.RobotMoveDistance(-24,0,0,5,DISTANCE_MOVE_VELOCITY);
                 //Action 2
-             //   this.RobotMoveDistance(0, 0, 80, 5);
+             //   this.RobotMoveDistance(0, 0, 80, 5,DISTANCE_MOVE_VELOCITY);
                 //Action 3
-                //this.RobotMoveDistance(36, 0, 0, 5);
-                this.LaunchAutoBalls(10);
+                //this.RobotMoveDistance(36, 0, 0, 5,DISTANCE_MOVE_VELOCITY);
+
                 break;
         }
     }
@@ -634,6 +719,7 @@ public class RobotControl extends OpMode{
     public void LaunchAutoBalls(double Time_s)
     {
         ElapsedTime autoLaunchTimer = new ElapsedTime();
+        autoLaunchTimer.reset();
         try {
             while (autoLaunchTimer.seconds() < Time_s && !Thread.currentThread().isInterrupted()) {
                 LaunchControl(true);
@@ -774,7 +860,7 @@ public class RobotControl extends OpMode{
     }
     public void LaunchControl(boolean IsActive)
     {
-        final double spinupTimeoutSeconds = 2.0;
+        final double spinupTimeoutSeconds = 3.0;
         final double gateOpenDelaySeconds = 1.0;
         final double launcherSetpointFraction = 1.0;
         final double maxYawErrorDegrees = 5.0;
@@ -819,6 +905,8 @@ public class RobotControl extends OpMode{
                 BackLauncher.setVelocity(0);
                 FrontLauncher.setVelocity(0);
                 SetIntakeVelocity(0);
+                SetTurretYawCommand(0);
+                CloseGate();
             } else {
                 SetRCLaunchCommand();
                 SetRCIntakeCommand();
@@ -846,7 +934,7 @@ public class RobotControl extends OpMode{
                 boolean atSetpoint = launcherSpeedCommand < 0
                         ? launcherVelocity <= launcherSpeedThreshold
                         : launcherVelocity >= launcherSpeedThreshold;
-                if (yawAligned && (launchTimer.seconds() >= spinupTimeoutSeconds || atSetpoint)) {
+                if ((yawAligned && atSetpoint) || launchTimer.seconds() >= spinupTimeoutSeconds) {
                     launchState = LaunchState.OpenGates;
                 }
             } else if (launchState != LaunchState.Launch && !yawAligned) {

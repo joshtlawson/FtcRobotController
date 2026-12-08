@@ -37,7 +37,7 @@ public class AutoBlue_3 extends OpMode {
     public void start() {
         Robo.InitRobot(hardwareMap,telemetry, RobotControl.AllianceColor.BLUE, gamepad1, gamepad2);
         runtime.reset();
-        Robo.RunAutonomousSequence(3);
+        Robo.RunAutoWaitAndShoot();
     }
 
     /*

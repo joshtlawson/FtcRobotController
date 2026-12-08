@@ -38,7 +38,6 @@ public class AutoRed_5 extends OpMode {
     public void start() {
         Robo.InitRobot(hardwareMap,telemetry, RobotControl.AllianceColor.RED, gamepad1, gamepad2);
         runtime.reset();
-        Robo.RunAutonomousSequence(5);
     }
 
     /*
@@ -46,5 +45,6 @@ public class AutoRed_5 extends OpMode {
      */
     @Override
     public void loop() {
+        Robo.RunAutonomousSequence(5);
     }
 }
