@@ -31,6 +31,10 @@ public class RobotControl extends OpMode {
     private static final float LAUNCHER_SPEED_STEP = 100;
     private static final float MIN_AUTO_LAUNCHER_SPEED = 100;
     private static final float MAX_AUTO_LAUNCHER_SPEED = 4000;
+
+    private static final float TARGET_POLLEN_LAUNCHER_SPEED = 1050;
+    private static final float TARGET_NECTAR_LAUNCHER_SPEED = 1350;
+
     private static final double DISTANCE_MOVE_VELOCITY = 750; // Encoder ticks per second
     private static final double FAST_DISTANCE_MOVE_VELOCITY = 1500; // Encoder ticks per second
     private static final boolean USEAUTOTHROAT = false;
@@ -64,8 +68,7 @@ public class RobotControl extends OpMode {
     private float ForwardAggressiveness;
     private float StrafingAggressiveness;
     private boolean InvertControllers;
-    private float MaxLauncherSpeed;
-    private float autoLauncherSpeed;
+    private float LauncherSpeedManualAdjustment;
     private float MaxIntakeVelocity;
     private float MaxBallMoverSpeed;
     private float MaxTurretYawSpeed;
@@ -203,8 +206,7 @@ public class RobotControl extends OpMode {
         ForwardAggressiveness = 2500;
         StrafingAggressiveness = 2500;
         InvertControllers = false;
-        MaxLauncherSpeed = 1050;
-        autoLauncherSpeed = MaxLauncherSpeed;
+        LauncherSpeedManualAdjustment = 0;
         MaxIntakeVelocity = -2000;
         MaxBallMoverSpeed = 3000;
         MaxTurretYawSpeed = 3000;
@@ -864,6 +866,7 @@ public class RobotControl extends OpMode {
         final double gateOpenDelaySeconds = 1.0;
         final double launcherSetpointFraction = 1.0;
         final double maxYawErrorDegrees = 5.0;
+        double TargetLauncherSpeed = 0;
         // Detect April Tags
         GoalLocation = this.UpdateGoalLocation(ActiveAlliance);
         // Keep the ball Queue Up to date
@@ -874,19 +877,21 @@ public class RobotControl extends OpMode {
         {
              if (gamepad2.left_bumper) {
                 SetThroatToNectarPosition();
+                 TargetLauncherSpeed = TARGET_NECTAR_LAUNCHER_SPEED;
             } else {
                 SetThroatToPollenPosition();
+                 TargetLauncherSpeed = TARGET_POLLEN_LAUNCHER_SPEED;
             }
         }
         if(SetLauncherSpeedRoutine) {
             if (gamepad2.xWasPressed()) {
-                autoLauncherSpeed = Math.min(MAX_AUTO_LAUNCHER_SPEED, autoLauncherSpeed + LAUNCHER_SPEED_STEP);
+                LauncherSpeedManualAdjustment = Math.min(MAX_AUTO_LAUNCHER_SPEED, LauncherSpeedManualAdjustment + LAUNCHER_SPEED_STEP);
             }
             if (gamepad2.yWasPressed()) {
-                autoLauncherSpeed = Math.max(MIN_AUTO_LAUNCHER_SPEED, autoLauncherSpeed - LAUNCHER_SPEED_STEP);
+                LauncherSpeedManualAdjustment = Math.max(MIN_AUTO_LAUNCHER_SPEED, LauncherSpeedManualAdjustment - LAUNCHER_SPEED_STEP);
             }
         }
-        final double launcherSpeedCommand = autoLauncherSpeed;
+        final double launcherSpeedCommand = TargetLauncherSpeed + LauncherSpeedManualAdjustment;
         final double intakeSpeedCommand = MaxIntakeVelocity;
 
         if (GoalLocation != null) {
@@ -963,7 +968,7 @@ public class RobotControl extends OpMode {
         }
         UpdateGoalIndicator(GoalLocation != null);
         telemetry.addData("Launch State", launchState);
-        telemetry.addData("Auto Launcher Setpoint (ticks/sec)", autoLauncherSpeed);
+        telemetry.addData("Auto Launcher Setpoint (ticks/sec)", launcherSpeedCommand);
     }
     public void SetRCTurretYawCommand()
     {
