@@ -98,7 +98,6 @@ public class RobotControl extends OpMode {
     private final BallQueue<BallType> ballQueue = new BallQueue<>(BallType.POLLEN, BALL_QUEUE_ADVANCE_SECONDS);
     private boolean goalDetected = false;
     private LaunchState launchState = LaunchState.Idle;
-    private boolean launchGateOpen = false;
     private boolean intakeRunning = false;
     private boolean gateOpen = false;
     private boolean ballVisible = false;
@@ -106,7 +105,6 @@ public class RobotControl extends OpMode {
     private enum LaunchState {
         Idle,
         LauncherSpinup,
-        OpenGates,
         Launch
     }
 
@@ -217,7 +215,6 @@ public class RobotControl extends OpMode {
         intakeRunning = false;
         ballVisible = false;
         launchState = LaunchState.Idle;
-        launchGateOpen = false;
         goalDetected = false;
         TestLaunchGatePosition = 0;
         ThroatPosition = 0;
@@ -243,7 +240,6 @@ public class RobotControl extends OpMode {
         TurretYawMotor.setVelocity(0);
         CloseGate();
         launchState = LaunchState.Idle;
-        launchGateOpen = false;
         StopIndicators();
     }
 
@@ -464,6 +460,7 @@ public class RobotControl extends OpMode {
     {
         double MaxWaitingTime_S = 25;
 
+        this.InitializeYawTurret();
         telemetry.addLine("Waiting...");
         telemetry.update();
 
@@ -480,8 +477,8 @@ public class RobotControl extends OpMode {
             }
         }
         // Go To Parking
-        this.RobotMoveDistance(-12, 0, 0, 3,FAST_DISTANCE_MOVE_VELOCITY);
-        this.RobotMoveDistance(0, 0, -60, 5,FAST_DISTANCE_MOVE_VELOCITY);
+        this.RobotMoveDistance(-18, 0, 0, 3,FAST_DISTANCE_MOVE_VELOCITY);
+        this.RobotMoveDistance(0, 0, -66, 5,FAST_DISTANCE_MOVE_VELOCITY);
         this.RobotMoveDistance(0, 0, 2, 5,FAST_DISTANCE_MOVE_VELOCITY);
     }
     public void RunAutonomousSequence(int AutoSeqNumber)
@@ -581,19 +578,19 @@ public class RobotControl extends OpMode {
         switch(SequenceNum) {
             case 5:
                 // Action 1
-                this.RobotMoveDistance(-12, 0, 0, 5,FAST_DISTANCE_MOVE_VELOCITY);
+                this.RobotMoveDistance(-12, 0, 0, 3,FAST_DISTANCE_MOVE_VELOCITY);
                 //action 2
-                this.RobotMoveDistance(0, 0, 56, 5,FAST_DISTANCE_MOVE_VELOCITY);
+                this.RobotMoveDistance(0, 0, 56, 4,FAST_DISTANCE_MOVE_VELOCITY);
                 // Action 3
                 //this.RobotMoveDistance(8, 0,0, 5,FAST_DISTANCE_MOVE_VELOCITY);
                 break;
             case 4:
                  //action 1
-                this.RobotMoveDistance(0, 0, 36, 5,FAST_DISTANCE_MOVE_VELOCITY);
+                this.RobotMoveDistance(0, 0, 36, 4,FAST_DISTANCE_MOVE_VELOCITY);
                 break;
             case 3:
                 // Action 1
-                this.RobotMoveDistance(24, 0, 0, 5,DISTANCE_MOVE_VELOCITY);
+                this.RobotMoveDistance(24, 0, 0, 4,DISTANCE_MOVE_VELOCITY);
                 break;
         }
     }
@@ -623,15 +620,15 @@ public class RobotControl extends OpMode {
                 // Action 1
                 this.RobotMoveDistance(-12, 0, 0, 5,FAST_DISTANCE_MOVE_VELOCITY);
                 // Action 2
-                this.RobotMoveDistance(0, 0, -52, 5,FAST_DISTANCE_MOVE_VELOCITY);
-                this.RobotMoveDistance(16, 0, 0, 5,FAST_DISTANCE_MOVE_VELOCITY);
+                this.RobotMoveDistance(0, 0, -52, 4,FAST_DISTANCE_MOVE_VELOCITY);
+                this.RobotMoveDistance(16, 0, 0, 2,FAST_DISTANCE_MOVE_VELOCITY);
                 break;
             case 4:
                 // Action 1
                 this.RobotMoveDistance(-12, 0, 0, 5,FAST_DISTANCE_MOVE_VELOCITY);
                 // Action 2
-                this.RobotMoveDistance(0, 0, -34, 5,FAST_DISTANCE_MOVE_VELOCITY);
-                this.RobotMoveDistance(16, 0, 0, 5,FAST_DISTANCE_MOVE_VELOCITY);
+                this.RobotMoveDistance(0, 0, -34, 4,FAST_DISTANCE_MOVE_VELOCITY);
+                this.RobotMoveDistance(16, 0, 0, 2,FAST_DISTANCE_MOVE_VELOCITY);
                 this.RobotMoveDistance(-10, 0, 0, 5,FAST_DISTANCE_MOVE_VELOCITY);
 
                 break;
@@ -862,8 +859,7 @@ public class RobotControl extends OpMode {
     }
     public void LaunchControl(boolean IsActive)
     {
-        final double spinupTimeoutSeconds = 3.0;
-        final double gateOpenDelaySeconds = 1.0;
+        final double spinupTimeoutSeconds = 1;
         final double launcherSetpointFraction = 1.0;
         final double maxYawErrorDegrees = 5.0;
         double TargetLauncherSpeed = 0;
@@ -904,7 +900,6 @@ public class RobotControl extends OpMode {
         }
 
         if (!IsActive) {
-            launchGateOpen = false;
             if (launchState != LaunchState.Idle) {
                 launchState = LaunchState.Idle;
                 BackLauncher.setVelocity(0);
@@ -940,18 +935,6 @@ public class RobotControl extends OpMode {
                         ? launcherVelocity <= launcherSpeedThreshold
                         : launcherVelocity >= launcherSpeedThreshold;
                 if ((yawAligned && atSetpoint) || launchTimer.seconds() >= spinupTimeoutSeconds) {
-                    launchState = LaunchState.OpenGates;
-                }
-            } else if (launchState != LaunchState.Launch && !yawAligned) {
-                launchState = LaunchState.OpenGates;
-                launchGateOpen = false;
-            }
-
-            if (launchState == LaunchState.OpenGates && yawAligned) {
-                if (!launchGateOpen) {
-                    launchTimer.reset();
-                    launchGateOpen = true;
-                } else if (launchTimer.seconds() >= gateOpenDelaySeconds) {
                     launchState = LaunchState.Launch;
                 }
             }
@@ -959,10 +942,10 @@ public class RobotControl extends OpMode {
             FrontLauncher.setVelocity(launcherSpeedCommand);
             BackLauncher.setVelocity(launcherSpeedCommand * (1 + LAUNCHERFORWARD_SPIN_PERCENT));
             telemetry.addData("Auto Launcher Velocity (ticks/sec)", FrontLauncher.getVelocity());
-            if (!launchGateOpen) {
-                CloseGate();
-            } else {
+            if (launchState == LaunchState.Launch) {
                 OpenGate();
+            } else {
+                CloseGate();
             }
             SetIntakeVelocity(launchState == LaunchState.Launch ? intakeSpeedCommand : 0);
         }
