@@ -524,42 +524,25 @@ public class RobotControl extends OpMode {
         telemetry.update();
         this.ReturnFromPollenStorageToLaunchArea(AutoSeqNumber);
         // Check for Hive Tipped
-//            IsHiveTipped = this.IsHiveTipped();
-//            if(IsHiveTipped)
-//            {
-//                break;
-//            }
-        // TBD - Launch Balls
-        telemetry.addLine("Launch Balls...");
-        telemetry.update();
-        this.LaunchAutoBalls(6);
-        AreBallsLoaded = false;
-
+        ElapsedTime WaitTimer = new ElapsedTime();
+        WaitTimer.reset();
+        while(WaitTimer.seconds() < 1) {
+            GoalLocation = this.UpdateGoalLocation(ActiveAlliance);
+            if(GoalLocation != null) {
+                // TBD - Launch Balls
+                telemetry.addLine("Launch Balls...");
+                telemetry.update();
+                this.LaunchAutoBalls(6);
+                AreBallsLoaded = false;
+            }
+        }
         telemetry.addLine("Go to Parking...");
         telemetry.update();
         this.GoToParkingFromCenterofHive(AutoSeqNumber);
 
         telemetry.addLine("Parked!");
         telemetry.update();
-//        if(IsHiveTipped && AreBallsLoaded) {
-//            // Go to Opposite Hive Side
-//
-//            telemetry.addLine("Move to Opposite Side...");
-//            telemetry.update();
-//        }
-//        else if(IsHiveTipped)
-//        // Load Balls and go to Opposite Hive Side
-//        {
-//            telemetry.addLine("Load Balls and Move to Opposite Side...");
-//            telemetry.update();
-//
-//        }
-//        else // Hive is not Tipped
-//        {
-//
-//            telemetry.addLine("Ran out of time...");
-//            telemetry.update();
-//        }
+
     }
 
     public void IntakeNewBalls()
@@ -593,13 +576,15 @@ public class RobotControl extends OpMode {
                 // Action 1
                 this.RobotMoveDistance(-12, 0, 0, 3,FAST_DISTANCE_MOVE_VELOCITY);
                 //action 2
-                this.RobotMoveDistance(0, 0, 56, 4,FAST_DISTANCE_MOVE_VELOCITY);
+                this.RobotMoveDistance(0, 0, 60, 4,FAST_DISTANCE_MOVE_VELOCITY);
                 // Action 3
                 //this.RobotMoveDistance(8, 0,0, 5,FAST_DISTANCE_MOVE_VELOCITY);
                 break;
             case 4:
-                 //action 1
-                this.RobotMoveDistance(0, 0, 36, 4,FAST_DISTANCE_MOVE_VELOCITY);
+                this.RobotMoveDistance(-12, 0, 0, 3,FAST_DISTANCE_MOVE_VELOCITY);
+
+                //action 1
+                this.RobotMoveDistance(0, 0, 40, 4,FAST_DISTANCE_MOVE_VELOCITY);
                 break;
             case 3:
                 // Action 1
@@ -616,12 +601,16 @@ public class RobotControl extends OpMode {
                 this.RobotMoveDistance(0, -32, 0, 5,FAST_DISTANCE_MOVE_VELOCITY);
 
                 this.RobotMoveDistance(-96, 0, 0, 5,FAST_DISTANCE_MOVE_VELOCITY);
+                this.RobotMoveDistance(2, 0, 0, 1,FAST_DISTANCE_MOVE_VELOCITY);
+
                 break;
             case 4:
                 // Action 1
                 this.RobotMoveDistance(0, -18, 0, 5,FAST_DISTANCE_MOVE_VELOCITY);
 
                 this.RobotMoveDistance(-96, 0, 0, 5,FAST_DISTANCE_MOVE_VELOCITY);
+                this.RobotMoveDistance(2, 0, 0, 1,FAST_DISTANCE_MOVE_VELOCITY);
+
                 break;
         }
 
@@ -642,7 +631,7 @@ public class RobotControl extends OpMode {
                 // Action 2
                 this.RobotMoveDistance(0, 0, -34, 4,FAST_DISTANCE_MOVE_VELOCITY);
                 this.RobotMoveDistance(16, 0, 0, 2,FAST_DISTANCE_MOVE_VELOCITY);
-                this.RobotMoveDistance(-10, 0, 0, 5,FAST_DISTANCE_MOVE_VELOCITY);
+                //this.RobotMoveDistance(-10, 0, 0, 5,FAST_DISTANCE_MOVE_VELOCITY);
 
                 break;
             case 3:
@@ -699,9 +688,9 @@ public class RobotControl extends OpMode {
                 break;
             case 4:
                 // Action 1
-                this.RobotMoveDistance(-10,0,0,5,DISTANCE_MOVE_VELOCITY);
+                //this.RobotMoveDistance(-10,0,0,5,DISTANCE_MOVE_VELOCITY);
                 // Action 2
-                this.RobotMoveDistance(0, 0, 0, 5,DISTANCE_MOVE_VELOCITY);
+                //this.RobotMoveDistance(0, 0, 0, 5,DISTANCE_MOVE_VELOCITY);
 
                 break;
             case 5:
