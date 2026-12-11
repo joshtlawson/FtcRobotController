@@ -161,10 +161,10 @@ public class RobotControl extends OpMode {
         LED2.setMode(DigitalChannel.Mode.OUTPUT);
         StopIndicators();
         // Setup the PID Tuning
-        ((DcMotorEx) FrontRightDrive).setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(15, 5, 0, 7, MotorControlAlgorithm.PIDF));
-        ((DcMotorEx) FrontLeftDrive).setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(15, 5, 0, 7, MotorControlAlgorithm.PIDF));
-        ((DcMotorEx) BackLeftDrive).setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(15, 5, 0, 7, MotorControlAlgorithm.PIDF));
-        ((DcMotorEx) BackRightDrive).setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(15, 5, 0, 7, MotorControlAlgorithm.PIDF));
+        ((DcMotorEx) FrontRightDrive).setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(15, 5, 0, 3, MotorControlAlgorithm.PIDF));
+        ((DcMotorEx) FrontLeftDrive).setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(15, 5, 0, 3, MotorControlAlgorithm.PIDF));
+        ((DcMotorEx) BackLeftDrive).setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(15, 5, 0, 3, MotorControlAlgorithm.PIDF));
+        ((DcMotorEx) BackRightDrive).setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(15, 5, 0, 3, MotorControlAlgorithm.PIDF));
 
         ((DcMotorEx) TurretYawMotor).setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(15, 2, 0, 1, MotorControlAlgorithm.PIDF));
         ((DcMotorEx) FrontLauncher).setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(15, 5, 0, 3, MotorControlAlgorithm.PIDF));
@@ -225,7 +225,6 @@ public class RobotControl extends OpMode {
         SetThroatPositionRoutine = false;
         SetDozerPositionRoutine = false;
         SetLauncherSpeedRoutine = true;
-
     }
 
     public void StopRobot() {
@@ -309,6 +308,27 @@ public class RobotControl extends OpMode {
         return aprilTagWebcam.IsHiveTipped(ActiveAlliance);
     }
 
+    /**
+     * Checks whether all four drive motors are within tolerance of their target positions.
+     *
+     * @param toleranceTicks maximum inclusive position error, in encoder ticks
+     * @return true only when every drive motor is within tolerance
+     * @throws IllegalArgumentException if toleranceTicks is negative
+     */
+    public boolean AreDrivePositionsWithinTolerance(int toleranceTicks) {
+        if (toleranceTicks < 0) {
+            throw new IllegalArgumentException("Drive position tolerance must be non-negative");
+        }
+        return IsDrivePositionWithinTolerance(FrontLeftDrive, toleranceTicks)
+                && IsDrivePositionWithinTolerance(FrontRightDrive, toleranceTicks)
+                && IsDrivePositionWithinTolerance(BackLeftDrive, toleranceTicks)
+                && IsDrivePositionWithinTolerance(BackRightDrive, toleranceTicks);
+    }
+
+    private boolean IsDrivePositionWithinTolerance(DcMotorEx motor, int toleranceTicks) {
+        return Math.abs((long) motor.getTargetPosition() - motor.getCurrentPosition()) <= toleranceTicks;
+    }
+
     public void RobotMoveDistance(float Forward_in, int Rotate_cw_degrees, float Lateral_right_in, int waitTime_sec, double TargetSpeed) {
         if (waitTime_sec <= 0) {
             throw new IllegalArgumentException("Distance move timeout must be positive");
@@ -328,6 +348,7 @@ public class RobotControl extends OpMode {
         FrontLeftDrive.setMode(DcMotor.RunMode.RUN_TO_POSITION);
         FrontRightDrive.setMode(DcMotor.RunMode.RUN_TO_POSITION);
         ElapsedTime moveTimer = new ElapsedTime();
+        moveTimer.reset();
         try {
             FrontLeftDrive.setVelocity(TargetSpeed);
             FrontRightDrive.setVelocity(TargetSpeed);
@@ -335,15 +356,7 @@ public class RobotControl extends OpMode {
             BackRightDrive.setVelocity(TargetSpeed);
             telemetry.addLine("waiting for move");
             ElapsedTime debugTimer = new ElapsedTime();
-            while (FrontLeftDrive.isBusy() || FrontRightDrive.isBusy() || BackLeftDrive.isBusy() || BackRightDrive.isBusy()) {
-                if (Thread.currentThread().isInterrupted()) {
-                    throw new IllegalStateException("Distance move interrupted");
-                }
-                if (moveTimer.seconds() >= waitTime_sec) {
-                    ReportDistanceMoveDebug(moveTimer.seconds());
-                    telemetry.addLine("Distance move timed out before reaching its target");
-                    telemetry.update();
-                }
+            while (moveTimer.seconds() < waitTime_sec && !this.AreDrivePositionsWithinTolerance(50)) {
                 if (debugTimer.seconds() >= 0.1) {
                     ReportDistanceMoveDebug(moveTimer.seconds());
                     telemetry.update();
